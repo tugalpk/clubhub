@@ -1,0 +1,2 @@
+-- ClubHub: tablolar, kısıtlar, sequence, view, index
+-- Duyuru maddeleri: 1, 2, 3, 6, 7, 8, 13

@@ -1,0 +1,2 @@
+-- ClubHub: örnek veri (her tabloda en az 10 kayıt) ve ANALYZE
+-- Duyuru maddeleri: 1, 7

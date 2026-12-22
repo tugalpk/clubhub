@@ -1,0 +1,2 @@
+-- ClubHub: arayüzün kullandığı sorgular (arama, EXCEPT, HAVING)
+-- Duyuru maddeleri: 4, 5, 9, 10

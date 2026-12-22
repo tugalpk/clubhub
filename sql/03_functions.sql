@@ -1,0 +1,2 @@
+-- ClubHub: 3 fonksiyon, en az birinde record ve cursor
+-- Duyuru maddeleri: 11
