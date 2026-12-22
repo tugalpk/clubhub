@@ -4,7 +4,7 @@
 
 **Teslim:** 3 Ocak 2027 Pazar, 21:00 · **Sunum:** 4-5 Ocak 2027, Zoom
 
-![ER diyagramı](docs/ClubHub_ER_Diyagrami.png)
+![İlişkisel Şema Diyagramı](docs/er-diagram.png)
 
 ## Klasörler
 
