@@ -1,0 +1,2 @@
+-- ClubHub: satışta kontenjan, transferde kontrol ve kayıt
+-- Duyuru maddeleri: 12

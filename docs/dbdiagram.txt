@@ -1,0 +1,146 @@
+Project ClubHub {
+  database_type: 'PostgreSQL'
+  Note: 'Öğrenci Kulübü Etkinlik ve Bilet Yönetim Sistemi (Veritabanı Lab 2627)'
+}
+
+Table kullanicilar {
+  kullanici_id int [pk, increment]
+  ogrenci_no varchar(20) [unique]
+  ad varchar(50) [not null]
+  soyad varchar(50) [not null]
+  email varchar(100) [not null, unique]
+  sifre_hash varchar(255) [not null]
+  rol varchar(20) [not null, default: 'user']
+  kayit_tarihi timestamp [not null, default: `CURRENT_TIMESTAMP`]
+
+  Note: '''
+  DOMAIN eposta_turu: regex e-posta format kontrolü
+  DOMAIN kullanici_rol_turu: CHECK (rol IN ('admin', 'user'))
+  CHECK: ogrenci_no IS NULL OR ogrenci_no ~ '^[0-9]{8,12}$'
+  '''
+}
+
+Table kulupler {
+  kulup_id int [pk, increment]
+  ad varchar(100) [not null, unique]
+  aciklama text
+  kurulus_tarihi date
+  yonetici_id int [not null]
+
+  Note: '''
+  FK yonetici_id -> ON DELETE RESTRICT
+  CHECK: kurulus_tarihi BETWEEN '1950-01-01' AND CURRENT_DATE
+  '''
+}
+
+Table kulup_uyelikleri {
+  uyelik_id int [pk, increment]
+  kulup_id int [not null]
+  kullanici_id int [not null]
+  gorev varchar(50) [not null, default: 'uye']
+  katilim_tarihi date [not null, default: `CURRENT_DATE`]
+
+  indexes {
+    (kulup_id, kullanici_id) [unique, name: 'uq_kulup_kullanici']
+  }
+
+  Note: '''
+  FK kulup_id -> ON DELETE CASCADE
+  FK kullanici_id -> ON DELETE RESTRICT
+  CHECK: gorev IN ('baskan', 'yonetim', 'uye')
+  CHECK: katilim_tarihi <= CURRENT_DATE
+  PARTIAL UNIQUE INDEX uq_kulup_tek_baskan ON (kulup_id) WHERE gorev = 'baskan'
+  '''
+}
+
+Table etkinlikler {
+  etkinlik_id int [pk, default: `nextval('seq_etkinlik_id')`]
+  kulup_id int [not null]
+  baslik varchar(150) [not null]
+  aciklama text
+  yer varchar(150) [not null]
+  baslangic_tarihi timestamp [not null]
+  bitis_tarihi timestamp [not null]
+  toplam_kontenjan int [not null]
+  durum varchar(20) [not null, default: 'aktif']
+
+  indexes {
+    (yer, baslangic_tarihi) [name: 'idx_etkinlikler_yer_tarih']
+  }
+
+  Note: '''
+  SEQ: seq_etkinlik_id
+  CHECK: toplam_kontenjan > 0 AND toplam_kontenjan <= 5000
+  CHECK: bitis_tarihi > baslangic_tarihi
+  CHECK: durum IN ('aktif', 'iptal', 'tamamlandi')
+  INDEX: idx_etkinlikler_baslik_lower ON (lower(baslik) text_pattern_ops)
+  INDEX: idx_etkinlikler_yer_tarih ON (yer, baslangic_tarihi)
+  PARTIAL INDEX: idx_etkinlikler_aktif_baslangic ON (baslangic_tarihi) WHERE durum = 'aktif'
+  FK kulup_id -> ON DELETE RESTRICT
+  '''
+}
+
+Table bilet_turleri {
+  bilet_turu_id int [pk, increment]
+  etkinlik_id int [not null]
+  ad varchar(50) [not null]
+  fiyat numeric(10,2) [not null]
+  kontenjan int [not null]
+  kalan_stok int [not null]
+
+  indexes {
+    (etkinlik_id, ad) [unique, name: 'uq_etkinlik_bilet_turu_ad']
+  }
+
+  Note: '''
+  CHECK: fiyat >= 0 AND kontenjan > 0
+  CHECK: kalan_stok >= 0 AND kalan_stok <= kontenjan
+  FK etkinlik_id -> ON DELETE CASCADE
+  '''
+}
+
+Table biletler {
+  bilet_id int [pk, default: `nextval('seq_bilet_id')`]
+  bilet_kodu varchar(30) [not null, unique, default: `'CH-' || LPAD(nextval('seq_bilet_kodu')::TEXT, 5, '0')`]
+  bilet_turu_id int [not null]
+  kullanici_id int [not null]
+  odenen_tutar numeric(10,2) [not null]
+  satin_alma_tarihi timestamp [not null, default: `CURRENT_TIMESTAMP`]
+  durum varchar(20) [not null, default: 'aktif']
+
+  indexes {
+    (kullanici_id, durum) [name: 'idx_biletler_kullanici_durum']
+  }
+
+  Note: '''
+  SEQ: seq_bilet_id, seq_bilet_kodu (CH-01001...)
+  CHECK: odenen_tutar >= 0
+  CHECK: durum IN ('aktif', 'iptal')
+  FK bilet_turu_id, kullanici_id -> ON DELETE RESTRICT
+  '''
+}
+
+Table bilet_transferleri {
+  transfer_id int [pk, increment]
+  bilet_id int [not null]
+  onceki_kullanici_id int [not null]
+  yeni_kullanici_id int [not null]
+  transfer_tarihi timestamp [not null, default: `CURRENT_TIMESTAMP`]
+  aciklama varchar(255)
+
+  Note: '''
+  CHECK: onceki_kullanici_id <> yeni_kullanici_id
+  FK bilet_id, onceki_kullanici_id, yeni_kullanici_id -> ON DELETE RESTRICT
+  '''
+}
+
+Ref: kulupler.yonetici_id > kullanicilar.kullanici_id [delete: restrict]
+Ref: kulup_uyelikleri.kulup_id > kulupler.kulup_id [delete: cascade]
+Ref: kulup_uyelikleri.kullanici_id > kullanicilar.kullanici_id [delete: restrict]
+Ref: etkinlikler.kulup_id > kulupler.kulup_id [delete: restrict]
+Ref: bilet_turleri.etkinlik_id > etkinlikler.etkinlik_id [delete: cascade]
+Ref: biletler.bilet_turu_id > bilet_turleri.bilet_turu_id [delete: restrict]
+Ref: biletler.kullanici_id > kullanicilar.kullanici_id [delete: restrict]
+Ref: bilet_transferleri.bilet_id > biletler.bilet_id [delete: restrict]
+Ref: bilet_transferleri.onceki_kullanici_id > kullanicilar.kullanici_id [delete: restrict]
+Ref: bilet_transferleri.yeni_kullanici_id > kullanicilar.kullanici_id [delete: restrict]
