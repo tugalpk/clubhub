@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.PasswordField?>
+<?import javafx.scene.control.TextField?>
+<?import javafx.scene.layout.StackPane?>
+<?import javafx.scene.layout.VBox?>
+
+<StackPane xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1"
+           fx:controller="clubhub.GirisController">
+    <VBox styleClass="giris-formu" maxWidth="360" maxHeight="-Infinity">
+        <Label text="ClubHub" styleClass="baslik"/>
+        <Label text="Öğrenci kulübü etkinlik ve bilet sistemi" styleClass="aciklama"/>
+        <Label text="E-posta" labelFor="$emailAlani"/>
+        <TextField fx:id="emailAlani" onAction="#girisYap"/>
+        <Label text="Şifre" labelFor="$sifreAlani"/>
+        <PasswordField fx:id="sifreAlani" onAction="#girisYap"/>
+        <Label fx:id="mesajEtiketi" styleClass="hata" wrapText="true" minHeight="-Infinity"/>
+        <Button text="Giriş yap" styleClass="ana-buton" maxWidth="Infinity" onAction="#girisYap"/>
+    </VBox>
+</StackPane>

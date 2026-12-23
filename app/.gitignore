@@ -1,0 +1,10 @@
+# Yerel ayar dosyası şifre içerir, repoya girmez
+db.properties
+
+target/
+.idea/
+*.iml
+.vscode/
+.settings/
+.classpath
+.project

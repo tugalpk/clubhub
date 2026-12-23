@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.layout.VBox?>
+
+<VBox styleClass="sayfa" xmlns="http://javafx.com/javafx/21">
+    <Label text="Etkinlik Listesi" styleClass="baslik"/>
+    <Label text="Yaklaşan etkinlikler ve arama 2. günde eklenecek." styleClass="aciklama" wrapText="true"/>
+</VBox>
