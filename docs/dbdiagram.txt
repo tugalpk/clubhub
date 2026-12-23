@@ -101,7 +101,7 @@ Table bilet_turleri {
 
 Table biletler {
   bilet_id int [pk, default: `nextval('seq_bilet_id')`]
-  bilet_kodu varchar(30) [not null, unique]
+  bilet_kodu varchar(30) [not null, unique, default: `'CH-' || LPAD(nextval('seq_bilet_kodu')::TEXT, 5, '0')`]
   bilet_turu_id int [not null]
   kullanici_id int [not null]
   odenen_tutar numeric(10,2) [not null]
