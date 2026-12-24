@@ -18,7 +18,11 @@ PostgreSQL ve Java (Swing + JDBC) kullanılarak geliştirilen veritabanı labora
 
   * Altyapı (`config`, `entity`), SHA-256 doğrulamalı giriş (`LoginForm`) ve modernleştirilmiş öğrenci paneli (`UserDashboard`) hazır ve gerçek veritabanına bağlı çalışıyor.
 
-  * Sıradaki adımlar: `AdminDashboard`, `StatsForm` (`AnalyticsRepository`) ve kalan SQL fonksiyon/trigger bağlantıları.
+  * Yönetim paneli (`AdminDashboard`): etkinlik ekleme/güncelleme/silme, bilet türü ekleme, kulüp silme, öğrenci no ile bilet geçmişi. İstatistikler (`StatsForm`): `VIEW`, `EXCEPT`, `INTERSECT`, `GROUP BY + HAVING` raporları.
+
+  * Girişten sonra bağlantı, kullanıcının rolüne göre `clubhub_admin_role` veya `clubhub_user_role` yetkisiyle çalışır.
+
+  * Sıradaki adımlar: SQL fonksiyonları ve trigger'lar gelince ekran bağlantıları, `UserDashboard`'a "Bilet Transfer Et" butonu.
 
 ## Kurulum (Local)
 
@@ -36,7 +40,7 @@ PostgreSQL ve Java (Swing + JDBC) kullanılarak geliştirilen veritabanı labora
 
 3. **Bağlantı Ayarı (`db.properties`):**
 
-   * Proje ana dizininde hazır bulunan `db.properties` dosyasını açın ve `db.password` satırını kendi PostgreSQL şifrenizle değiştirin:
+   * Proje ana dizinindeki `db.properties.example` dosyasını `db.properties` adıyla kopyalayın ve `db.password` satırına kendi PostgreSQL şifrenizi yazın:
 
      ```properties
      db.url=jdbc:postgresql://localhost:5432/clubhub
@@ -44,7 +48,7 @@ PostgreSQL ve Java (Swing + JDBC) kullanılarak geliştirilen veritabanı labora
      db.password=BURAYA_KENDI_POSTGRES_SIFRENI_YAZ
      ```
 
-   * *(Not: Değişikliğinizi GitHub'a push'lamamaya dikkat edin.)*
+   * *(Not: `db.properties` `.gitignore` içindedir, GitHub'a gitmez.)*
 
 4. **Çalıştırma:**
 
@@ -71,6 +75,6 @@ Tüm test hesapları için varsayılan şifre: **`123456`** (SHA-256 hash olarak
 │   ├── ui/              # Swing ekranları ve ortak UITheme
 │   └── Main.java        # Uygulama giriş noktası
 ├── lib/                 # PostgreSQL JDBC sürücüsü (.jar)
-├── db.properties        # Veritabanı bağlantı ayarları
+├── db.properties.example # Bağlantı ayarı örneği (db.properties olarak kopyalanır)
 └── logo.png             # Pencere ikonu
 ```
