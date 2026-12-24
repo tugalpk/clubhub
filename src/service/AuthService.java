@@ -1,5 +1,6 @@
 package service;
 
+import config.DatabaseConnection;
 import entity.User;
 import repository.UserRepository;
 
@@ -16,7 +17,19 @@ public class AuthService {
             throw new IllegalArgumentException("E-posta ve şifre boş bırakılamaz.");
         }
         String hash = sha256(plainPassword);
-        return userRepository.findByEmailAndPasswordHash(email.trim(), hash);
+        DatabaseConnection.useRoleOf(null); // sifre_hash sütununu admin/user rolleri okuyamaz
+        User user = userRepository.findByEmailAndPasswordHash(email.trim(), hash);
+        if (user != null) {
+            DatabaseConnection.useRoleOf(user.getRol());
+        }
+        return user;
+    }
+
+    /** Admin işlemlerinden önce çağrılır; ekranın gizli olması tek başına yeterli değildir. */
+    public static void requireAdmin(User user) {
+        if (user == null || !"admin".equals(user.getRol())) {
+            throw new SecurityException("Bu işlem için admin yetkisi gerekiyor.");
+        }
     }
 
     public User register(String ogrenciNo, String ad, String soyad, String email, String plainPassword) throws SQLException {

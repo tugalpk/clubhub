@@ -30,3 +30,6 @@ bin/
 
 ### Mac OS ###
 .DS_Store
+
+### Yerel ayarlar (PostgreSQL şifresi içerir) ###
+db.properties

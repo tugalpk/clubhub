@@ -4,6 +4,7 @@ import config.DatabaseConnection;
 import config.NoticeHelper;
 
 import java.sql.*;
+import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -124,6 +125,37 @@ public class TicketRepository {
                             rs.getString("etkinlik_baslik"),
                             rs.getTimestamp("islem_tarihi"),
                             rs.getString("detay")
+                    });
+                }
+            }
+        }
+        return rows;
+    }
+
+    // [Q16] Öğrenci numarasına göre bilet geçmişi (admin)
+    public List<Object[]> getTicketHistoryByStudentNo(String studentNo) throws SQLException {
+        String sql = "SELECT u.ad || ' ' || u.soyad AS ogrenci_ad_soyad, b.bilet_kodu, " +
+                "e.baslik AS etkinlik_baslik, bt.ad AS bilet_turu, b.odenen_tutar, b.satin_alma_tarihi, b.durum " +
+                "FROM kullanicilar u " +
+                "JOIN biletler b ON b.kullanici_id = u.kullanici_id " +
+                "JOIN bilet_turleri bt ON bt.bilet_turu_id = b.bilet_turu_id " +
+                "JOIN etkinlikler e ON e.etkinlik_id = bt.etkinlik_id " +
+                "WHERE u.ogrenci_no = ? ORDER BY b.satin_alma_tarihi DESC";
+
+        List<Object[]> rows = new ArrayList<>();
+        try (Connection conn = DatabaseConnection.getConnection();
+             PreparedStatement pstmt = conn.prepareStatement(sql)) {
+            pstmt.setString(1, studentNo);
+            try (ResultSet rs = pstmt.executeQuery()) {
+                while (rs.next()) {
+                    rows.add(new Object[]{
+                            rs.getString("ogrenci_ad_soyad"),
+                            rs.getString("bilet_kodu"),
+                            rs.getString("etkinlik_baslik"),
+                            rs.getString("bilet_turu"),
+                            rs.getBigDecimal("odenen_tutar"),
+                            rs.getObject("satin_alma_tarihi", LocalDateTime.class),
+                            rs.getString("durum")
                     });
                 }
             }
