@@ -228,7 +228,7 @@ CREATE TABLE biletler (
         CHECK (odenen_tutar >= 0),
 
     CONSTRAINT chk_bilet_durum
-        CHECK (durum IN ('aktif', 'iptal'))
+        CHECK (durum IN ('aktif', 'kullanildi', 'iptal'))
 );
 
 ALTER SEQUENCE seq_bilet_id OWNED BY biletler.bilet_id;
@@ -297,7 +297,7 @@ LEFT JOIN (
     LEFT JOIN (
         SELECT
             bilet_turu_id,
-            COUNT(*) FILTER (WHERE durum = 'aktif') AS aktif_bilet_sayisi
+            COUNT(*) FILTER (WHERE durum IN ('aktif', 'kullanildi')) AS aktif_bilet_sayisi
         FROM biletler
         GROUP BY bilet_turu_id
     ) b_ozet ON b_ozet.bilet_turu_id = bt.bilet_turu_id
@@ -319,9 +319,10 @@ WITH etkinlik_ozet AS (
 bilet_ozet AS (
     SELECT
         e.kulup_id,
-        COUNT(b.bilet_id) FILTER (WHERE b.durum = 'aktif')                      AS aktif_katilim_sayisi,
-        COUNT(b.bilet_id) FILTER (WHERE b.durum = 'iptal')                      AS iptal_bilet_sayisi,
-        COALESCE(SUM(b.odenen_tutar) FILTER (WHERE b.durum = 'aktif'), 0)       AS toplam_gelir
+        COUNT(b.bilet_id) FILTER (WHERE b.durum IN ('aktif', 'kullanildi'))                 AS aktif_katilim_sayisi,
+        COUNT(b.bilet_id) FILTER (WHERE b.durum = 'kullanildi')                             AS kullanilan_bilet_sayisi,
+        COUNT(b.bilet_id) FILTER (WHERE b.durum = 'iptal')                                  AS iptal_bilet_sayisi,
+        COALESCE(SUM(b.odenen_tutar) FILTER (WHERE b.durum IN ('aktif', 'kullanildi')), 0)  AS toplam_gelir
     FROM etkinlikler e
     JOIN bilet_turleri bt ON bt.etkinlik_id = e.etkinlik_id
     JOIN biletler b       ON b.bilet_turu_id = bt.bilet_turu_id
@@ -340,7 +341,8 @@ SELECT
         THEN ROUND((COALESCE(bo.aktif_katilim_sayisi, 0)::NUMERIC / eo.toplam_kapasite) * 100, 2)
         ELSE 0.00
     END                                               AS doluluk_orani_yuzde,
-    DENSE_RANK() OVER (ORDER BY COALESCE(bo.aktif_katilim_sayisi, 0) DESC) AS katilim_sirasi
+    DENSE_RANK() OVER (ORDER BY COALESCE(bo.aktif_katilim_sayisi, 0) DESC) AS katilim_sirasi,
+    COALESCE(bo.kullanilan_bilet_sayisi, 0)           AS kullanilan_bilet_sayisi
 FROM kulupler k
 LEFT JOIN etkinlik_ozet eo ON eo.kulup_id = k.kulup_id
 LEFT JOIN bilet_ozet bo    ON bo.kulup_id = k.kulup_id;

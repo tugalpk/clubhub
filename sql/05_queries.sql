@@ -4,7 +4,7 @@
 -- İçerik: Login, Admin/User CRUD, Sequence ile INSERT, View sorguları,
 --         İndeksli parametreli arama + EXPLAIN ANALYZE doğrulaması,
 --         EXCEPT / UNION / INTERSECT ve Aggregate + GROUP BY + HAVING raporları
--- Duyuru maddeleri: 4, 5, 6, 7, 8, 9, 10, 13
+-- Duyuru maddeleri: 4, 5, 6, 7, 8, 9, 10, 11, 13
 --
 -- Kullanım Notu:
 --   * Her sorgu pgAdmin / psql içinde doğrudan seçilip çalıştırılabilir (örnek
@@ -95,6 +95,15 @@ SET baslik           = 'PostgreSQL Performans ve İndeksleme Atölyesi',
 WHERE etkinlik_id = 2
 RETURNING etkinlik_id, baslik, yer, baslangic_tarihi, bitis_tarihi, toplam_kontenjan, durum;
 
+-- [Q05b] Admin — Etkinlikte Satılmış Geçerli Bilet Sayısı (EventRepository.countActiveTickets)
+-- JDBC: WHERE bt.etkinlik_id = ? AND b.durum IN ('aktif', 'kullanildi')
+-- Not: Kontenjan güncellenirken satılmış ('aktif' + 'kullanildi') bilet sayısının altına inilmemesi için kullanılır.
+SELECT COUNT(*) AS gecerli_bilet_sayisi
+FROM biletler b
+JOIN bilet_turleri bt ON bt.bilet_turu_id = b.bilet_turu_id
+WHERE bt.etkinlik_id = 1
+  AND b.durum IN ('aktif', 'kullanildi');
+
 -- [Q06] Admin — Etkinlik Sil (DELETE)
 -- JDBC: WHERE etkinlik_id = ?
 -- Not: etkinlik_id = 12 (hiç bileti satılmamış) başarıyla silinir ve bilet türü CASCADE temizlenir.
@@ -127,6 +136,15 @@ UPDATE biletler
 SET durum = 'iptal'
 WHERE bilet_id = 1013
   AND kullanici_id = 7
+  AND durum = 'aktif'
+RETURNING bilet_id, bilet_kodu, durum;
+
+-- [Q09b] Admin — Bilet Giriş Onayı (UPDATE: aktif -> kullanildi)
+-- JDBC: WHERE bilet_kodu = ? AND durum = 'aktif'
+-- Not: 04_triggers.sql yüklendiğinde Trigger 2 stok değiştirmeden onay RAISE NOTICE mesajı üretir.
+UPDATE biletler
+SET durum = 'kullanildi'
+WHERE bilet_kodu = 'CH-01001'
   AND durum = 'aktif'
 RETURNING bilet_id, bilet_kodu, durum;
 
@@ -198,6 +216,7 @@ SELECT
     toplam_etkinlik_sayisi,
     aktif_etkinlik_sayisi,
     aktif_katilim_sayisi,
+    kullanilan_bilet_sayisi,
     iptal_bilet_sayisi,
     toplam_gelir,
     doluluk_orani_yuzde
@@ -224,6 +243,23 @@ FROM etkinlikler e
 JOIN kulupler k ON k.kulup_id = e.kulup_id
 WHERE lower(e.baslik) LIKE lower('veri') || '%'
 ORDER BY e.baslangic_tarihi ASC;
+
+-- [Q13b] Admin — Tüm Etkinlikleri Başlık Önekiyle Listeleme (EventRepository.findEvents)
+-- Kullanılan indeks: idx_etkinlikler_baslik_lower ON etkinlikler (lower(baslik) text_pattern_ops)
+-- JDBC: WHERE lower(baslik) LIKE lower(?) || '%'  (boş string '' verildiğinde tüm etkinlikler gelir)
+SELECT
+    etkinlik_id,
+    kulup_id,
+    baslik,
+    aciklama,
+    yer,
+    baslangic_tarihi,
+    bitis_tarihi,
+    toplam_kontenjan,
+    durum
+FROM etkinlikler
+WHERE lower(baslik) LIKE lower('') || '%'
+ORDER BY baslangic_tarihi DESC;
 
 -- [Q14] Mekana ve Başlangıç Tarihine Göre Etkinlik Arama
 -- Kullanılan indeks: idx_etkinlikler_yer_tarih ON etkinlikler (yer, baslangic_tarihi)
@@ -391,7 +427,7 @@ WHERE tr.yeni_kullanici_id = 3
 
 ORDER BY islem_tarihi DESC;
 
--- [Q20] INTERSECT — Hem Bir Kulübe Üye Olan Hem de Aktif Etkinlik Bileti Bulunan Öğrenciler
+-- [Q20] INTERSECT — Hem Bir Kulübe Üye Olan Hem de Geçerli Etkinlik Bileti Bulunan Öğrenciler
 SELECT
     u.kullanici_id,
     u.ogrenci_no,
@@ -409,7 +445,7 @@ SELECT
 FROM kullanicilar u
 JOIN biletler b ON b.kullanici_id = u.kullanici_id
 WHERE u.rol = 'user'
-  AND b.durum = 'aktif'
+  AND b.durum IN ('aktif', 'kullanildi')
 ORDER BY kullanici_id ASC;
 
 
@@ -417,7 +453,7 @@ ORDER BY kullanici_id ASC;
 -- 6. AGGREGATE FONKSİYONLAR, GROUP BY VE HAVING (Madde 10)
 -- ============================================================================
 
--- [Q21] En Aktif Öğrenciler Raporu (Arayüzden minimum aktif bilet eşiği alır)
+-- [Q21] En Aktif Öğrenciler Raporu (Arayüzden minimum geçerli bilet eşiği alır)
 -- JDBC: HAVING COUNT(b.bilet_id) >= ?
 SELECT
     u.kullanici_id,
@@ -432,7 +468,7 @@ SELECT
 FROM kullanicilar u
 JOIN biletler b ON b.kullanici_id = u.kullanici_id
 WHERE u.rol = 'user'
-  AND b.durum = 'aktif'
+  AND b.durum IN ('aktif', 'kullanildi')
 GROUP BY u.kullanici_id, u.ogrenci_no, u.ad, u.soyad, u.email
 HAVING COUNT(b.bilet_id) >= 2
 ORDER BY aktif_bilet_sayisi DESC, toplam_harcama DESC;
@@ -452,8 +488,29 @@ FROM kulupler k
 JOIN etkinlikler e    ON e.kulup_id       = k.kulup_id
 JOIN bilet_turleri bt ON bt.etkinlik_id   = e.etkinlik_id
 JOIN biletler b       ON b.bilet_turu_id  = bt.bilet_turu_id
-WHERE b.durum = 'aktif'
+WHERE b.durum IN ('aktif', 'kullanildi')
 GROUP BY k.kulup_id, k.ad
 HAVING COUNT(b.bilet_id) >= 2
    AND SUM(b.odenen_tutar) >= 100.00
 ORDER BY satilan_aktif_bilet DESC, toplam_gelir DESC;
+
+
+-- ============================================================================
+-- 7. SQL FONKSİYON ÇAĞRILARI (Madde 11 — 03_functions.sql)
+-- ============================================================================
+
+-- [Q23] Fonksiyon 1 (RECORD + CURSOR): Seçilen Kulübün Etkinlik Doluluk/Gelir Raporu
+-- JDBC: SELECT * FROM fn_kulup_etkinlik_raporu(?)
+SELECT *
+FROM fn_kulup_etkinlik_raporu(1);
+
+-- [Q24] Fonksiyon 2 (SECURITY DEFINER + Trigger 3): Öğrenci Numarası ile Bilet Transferi
+-- JDBC: SELECT * FROM fn_bilet_transfer_et(?, ?, ?, ?)
+-- Not: Çalıştırıldığında trg_bilet_transfer_uygula tetiklenir ve RAISE NOTICE üretir.
+SELECT *
+FROM fn_bilet_transfer_et(1004, 3, '22011002', 'Program değişikliği nedeniyle devredildi.');
+
+-- [Q25] Fonksiyon 3: Öğrenci Aktivite ve Harcama Özeti (Tarih aralığı opsiyonel)
+-- JDBC: SELECT * FROM fn_ogrenci_aktivite_ozeti(?, ?, ?)
+SELECT *
+FROM fn_ogrenci_aktivite_ozeti(3, NULL, NULL);

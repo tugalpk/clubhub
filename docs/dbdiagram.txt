@@ -115,7 +115,7 @@ Table biletler {
   Note: '''
   SEQ: seq_bilet_id, seq_bilet_kodu (CH-01001...)
   CHECK: odenen_tutar >= 0
-  CHECK: durum IN ('aktif', 'iptal')
+  CHECK: durum IN ('aktif', 'kullanildi', 'iptal')
   FK bilet_turu_id, kullanici_id -> ON DELETE RESTRICT
   '''
 }

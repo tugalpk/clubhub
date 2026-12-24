@@ -91,7 +91,7 @@ INSERT INTO etkinlikler (etkinlik_id, kulup_id, baslik, aciklama, yer, baslangic
 
 -- ============================================================================
 -- 5. BILET_TURLERI (20 kayıt)
--- Tutarlılık kuralı: kalan_stok = kontenjan - (ilgili türdeki 'aktif' bilet sayısı)
+-- Tutarlılık kuralı: kalan_stok = kontenjan - (ilgili türdeki 'aktif' + 'kullanildi' bilet sayısı)
 -- Demo kolaylığı:
 --   * bilet_turu_id = 1  -> kalan_stok = 0 (Kontenjan dolu trigger hata testi)
 --   * bilet_turu_id = 14 -> kalan_stok = 1 (Son bilet satış + tükenme testi)
@@ -120,8 +120,9 @@ INSERT INTO bilet_turleri (bilet_turu_id, etkinlik_id, ad, fiyat, kontenjan, kal
 (20, 12, 'Ücretsiz Kayıt', 0.00,   45,  45);
 
 -- ============================================================================
--- 6. BILETLER (27 kayıt: 24 aktif, 3 iptal)
+-- 6. BILETLER (27 kayıt: 22 aktif, 2 kullanildi, 3 iptal)
 -- Not: Transfer edilmiş biletlerin kullanici_id değeri güncel (son) sahibin ID'sidir.
+--      Tamamlanan geçmiş etkinliklerin (10 ve 11) biletleri 'kullanildi' durumundadır.
 -- ============================================================================
 INSERT INTO biletler (bilet_id, bilet_kodu, bilet_turu_id, kullanici_id, odenen_tutar, satin_alma_tarihi, durum) VALUES
 (1001, 'CH-01001', 1,  3,  50.00,  '2026-12-01 10:00:00', 'aktif'),
@@ -149,8 +150,8 @@ INSERT INTO biletler (bilet_id, bilet_kodu, bilet_turu_id, kullanici_id, odenen_
 (1023, 'CH-01023', 2,  8,  100.00, '2026-12-03 10:00:00', 'iptal'),
 (1024, 'CH-01024', 9,  9,  60.00,  '2026-12-09 09:30:00', 'iptal'),
 (1025, 'CH-01025', 16, 12, 60.00,  '2026-12-13 14:20:00', 'iptal'),
-(1026, 'CH-01026', 18, 10, 250.00, '2026-11-05 16:00:00', 'aktif'),
-(1027, 'CH-01027', 19, 11, 30.00,  '2026-11-28 11:15:00', 'aktif');
+(1026, 'CH-01026', 18, 10, 250.00, '2026-11-05 16:00:00', 'kullanildi'),
+(1027, 'CH-01027', 19, 11, 30.00,  '2026-11-28 11:15:00', 'kullanildi');
 
 -- ============================================================================
 -- 7. BILET_TRANSFERLERI (10 kayıt)
